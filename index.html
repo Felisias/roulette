@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>РКН: Ежедневная блокировка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Баланс в правом верхнем углу */
+        .balance {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffd700;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 2px solid #ffd700;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .balance::before {
+            content: "💰";
+            margin-right: 10px;
+        }
+
+        /* Логотип РКН */
+        .logo-container {
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+
+        .rkn-logo {
+            font-size: 48px;
+            font-weight: 900;
+            color: white;
+            text-shadow: 3px 3px 0 #ff0000, 6px 6px 0 #000;
+            letter-spacing: 4px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 40px;
+            border-radius: 15px;
+            border: 3px solid red;
+            display: inline-block;
+            transform: skew(-5deg);
+        }
+
+        .rkn-logo span {
+            color: red;
+            font-size: 60px;
+        }
+
+        /* Заголовок */
+        .question {
+            font-size: 48px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Контейнер рулетки */
+        .roulette-container {
+            width: 100%;
+            max-width: 1200px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px 0;
+            margin: 30px 0;
+            border: 3px solid white;
+            box-shadow: 0 0 30px rgba(255,255,255,0.3);
+        }
+
+        .roulette {
+            display: flex;
+            gap: 20px;
+            transition: transform 0.1s ease-out;
+            padding: 0 20px;
+        }
+
+        /* Карточка сервиса */
+        .card {
+            min-width: 200px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            border: 3px solid #333;
+            transition: all 0.3s;
+            user-select: none;
+        }
+
+        .card img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        .card .name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Кнопка крутить */
+        .spin-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff4757);
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+            padding: 20px 60px;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #c0392b, 0 5px 20px rgba(0,0,0,0.3);
+            margin: 20px 0;
+            transition: all 0.1s;
+            border: 2px solid white;
+        }
+
+        .spin-btn:active {
+            transform: translateY(10px);
+            box-shadow: 0 0 0 #c0392b, 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.5;
+            transform: translateY(5px);
+            box-shadow: 0 5px 0 #c0392b;
+            cursor: not-allowed;
+        }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            border: 5px solid red;
+        }
+
+        .modal-content h2 {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid red;
+            padding-bottom: 10px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .action-btn {
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .action-btn:nth-child(1) { background: #f39c12; } /* Ограничить */
+        .action-btn:nth-child(2) { background: #3498db; } /* Замедлить */
+        .action-btn:nth-child(3) { background: #e74c3c; } /* Заблокировать */
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .result-message {
+            background: #2ecc71;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 18px;
+            margin: 20px 0;
+        }
+
+        .collect-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s;
+            border: 2px solid #f1c40f;
+        }
+
+        .collect-btn:hover {
+            background: #2ecc71;
+            transform: scale(1.1);
+        }
+
+        /* Результат внутри модалки */
+        .earned-amount {
+            font-size: 36px;
+            color: #27ae60;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Баланс в правом верхнем углу -->
+    <div class="balance" id="balance">0 ₽</div>
+
+    <!-- Логотип РКН -->
+    <div class="logo-container">
+        <div class="rkn-logo">
+            <span>Ⓡ</span>PKH<span>®</span>
+        </div>
+    </div>
+
+    <!-- Главный вопрос -->
+    <div class="question">
+        ЧТО ЗАБЛОКИРОВАТЬ СЕГОДНЯ?
+    </div>
+
+    <!-- Рулетка -->
+    <div class="roulette-container">
+        <div class="roulette" id="roulette">
+            <!-- Карточки будут добавлены через JS -->
+        </div>
+    </div>
+
+    <!-- Кнопка крутить -->
+    <button class="spin-btn" id="spinBtn">🎰 КРУТИТЬ 🎰</button>
+
+    <!-- Модальное окно результата -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2 id="selectedServiceName">Telegram</h2>
+            
+            <div class="action-buttons">
+                <button class="action-btn" onclick="handleAction('ограничили')">🚫 ОГРАНИЧИТЬ</button>
+                <button class="action-btn" onclick="handleAction('замедлили')">🐌 ЗАМЕДЛИТЬ</button>
+                <button class="action-btn" onclick="handleAction('заблокировали')">⛔ ЗАБЛОКИРОВАТЬ</button>
+            </div>
+
+            <div id="resultMessage" style="display: none;">
+                <div class="result-message" id="actionResultText"></div>
+                <div class="earned-amount" id="earnedAmount">27 000 ₽</div>
+                <button class="collect-btn" onclick="collectMoney()">💵 ЗАБРАТЬ ДЕНЬГИ 💵</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Массив с данными для карточек
+        const services = [
+            { name: 'Telegram', icon: '✈️', emoji: '📱' },
+            { name: 'YouTube', icon: '▶️', emoji: '🎬' },
+            { name: 'Instagram', icon: '📷', emoji: '📸' },
+            { name: 'TikTok', icon: '🎵', emoji: '🎶' },
+            { name: 'Twitter', icon: '🐦', emoji: '🐤' },
+            { name: 'Facebook', icon: '📘', emoji: '👤' },
+            { name: 'WhatsApp', icon: '💬', emoji: '📞' },
+            { name: 'Viber', icon: '📞', emoji: '📱' },
+            { name: 'Discord', icon: '🎮', emoji: '💬' },
+            { name: 'Twitch', icon: '📺', emoji: '🎮' },
+            { name: 'Netflix', icon: '🎬', emoji: '🍿' },
+            { name: 'Spotify', icon: '🎵', emoji: '🎧' }
+        ];
+
+        // Состояние игры
+        let currentBalance = 0;
+        let isSpinning = false;
+        let spinInterval;
+        let currentPosition = 0;
+        let spinSpeed = 20; // начальная скорость
+        let spinDeceleration = 1.2; // замедление
+        let selectedService = null;
+        let lastEarned = 0;
+
+        // DOM элементы
+        const roulette = document.getElementById('roulette');
+        const spinBtn = document.getElementById('spinBtn');
+        const modal = document.getElementById('resultModal');
+        const selectedServiceName = document.getElementById('selectedServiceName');
+        const actionButtons = document.querySelector('.action-buttons');
+        const resultMessage = document.getElementById('resultMessage');
+        const actionResultText = document.getElementById('actionResultText');
+        const earnedAmount = document.getElementById('earnedAmount');
+        const balanceEl = document.getElementById('balance');
+
+        // Создаем карточки (дублируем для бесконечной прокрутки)
+        function createCards() {
+            // Очищаем рулетку
+            roulette.innerHTML = '';
+            
+            // Создаем 3 копии всех сервисов для плавности прокрутки
+            for (let copy = 0; copy < 3; copy++) {
+                services.forEach(service => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div style="font-size: 48px;">${service.icon}${service.emoji}</div>
+                        <div class="name">${service.name}</div>
+                    `;
+                    roulette.appendChild(card);
+                });
+            }
+        }
+
+        // Функция прокрутки рулетки
+        function spinRoulette() {
+            if (!isSpinning) return;
+            
+            currentPosition += spinSpeed;
+            roulette.style.transform = `translateX(-${currentPosition}px)`;
+            
+            // Сброс позиции для бесконечной прокрутки
+            if (currentPosition > roulette.scrollWidth / 3) {
+                currentPosition = 0;
+            }
+        }
+
+        // Начать вращение
+        function startSpin() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinSpeed = 30; // начальная скорость
+            
+            // Скрываем предыдущее модальное окно если открыто
+            modal.style.display = 'none';
+            
+            // Запускаем интервал вращения
+            spinInterval = setInterval(spinRoulette, 30);
+            
+            // Останавливаем через 5 секунд с замедлением
+            setTimeout(() => {
+                stopSpin();
+            }, 5000);
+        }
+
+        // Остановка вращения
+        function stopSpin() {
+            if (!isSpinning) return;
+            
+            // Очищаем интервал
+            clearInterval(spinInterval);
+            
+            // Плавное замедление
+            const slowDown = setInterval(() => {
+                spinSpeed = Math.max(1, spinSpeed - 0.5);
+                if (spinSpeed <= 1) {
+                    clearInterval(slowDown);
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    
+                    // Определяем, на чем остановились
+                    const cards = document.querySelectorAll('.card');
+                    const container = document.querySelector('.roulette-container');
+                    const containerCenter = container.offsetWidth / 2;
+                    
+                    // Находим карточку в центре
+                    let minDistance = Infinity;
+                    let centerIndex = 0;
+                    
+                    cards.forEach((card, index) => {
+                        const rect = card.getBoundingClientRect();
+                        const cardCenter = rect.left + rect.width / 2;
+                        const distance = Math.abs(cardCenter - containerCenter);
+                        
+                        if (distance < minDistance) {
+                            minDistance = distance;
+                            centerIndex = index;
+                        }
+                    });
+                    
+                    // Получаем название сервиса
+                    const selectedCard = cards[centerIndex];
+                    const serviceName = selectedCard.querySelector('.name').textContent;
+                    
+                    // Показываем модальное окно
+                    showModal(serviceName);
+                }
+            }, 50);
+        }
+
+        // Показать модальное окно
+        function showModal(serviceName) {
+            selectedService = serviceName;
+            selectedServiceName.textContent = serviceName;
+            
+            // Показываем кнопки действий, скрываем результат
+            actionButtons.style.display = 'flex';
+            resultMessage.style.display = 'none';
+            
+            modal.style.display = 'flex';
+        }
+
+        // Обработка действий (ограничить, замедлить, заблокировать)
+        function handleAction(action) {
+            // Скрываем кнопки действий
+            actionButtons.style.display = 'none';
+            
+            // Генерируем случайную сумму от 10 000 до 50 000
+            lastEarned = Math.floor(Math.random() * 40000) + 10000; // 10k - 50k
+            
+            // Форматируем сумму
+            const formattedEarned = lastEarned.toLocaleString('ru-RU');
+            
+            // Устанавливаем текст результата
+            actionResultText.textContent = `${selectedService} ${action} сегодня! Вы хорошо потрудились!`;
+            earnedAmount.textContent = `${formattedEarned} ₽`;
+            
+            // Показываем результат
+            resultMessage.style.display = 'block';
+        }
+
+        // Забрать деньги
+        function collectMoney() {
+            // Добавляем к балансу
+            currentBalance += lastEarned;
+            
+            // Обновляем отображение баланса
+            balanceEl.textContent = `${currentBalance.toLocaleString('ru-RU')} ₽`;
+            
+            // Закрываем модальное окно
+            modal.style.display = 'none';
+            
+            // Можно снова крутить
+            spinBtn.disabled = false;
+        }
+
+        // Закрытие модального окна по клику вне его
+        window.onclick = function(event) {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+                spinBtn.disabled = false;
+            }
+        };
+
+        // Инициализация
+        createCards();
+
+        // Обработчик кнопки крутить
+        spinBtn.addEventListener('click', startSpin);
+    </script>
+</body>
+</html>
